@@ -71,11 +71,18 @@ test('the list order breaks a tie between two backups; nobody off the list is ev
   assert.deepEqual(calls.makeHost, ['Jamie Sample#1'], 'Jamie Sample comes before Pat Placeholder on the list')
 })
 
-test('a name that fits two people is skipped, not guessed; the next name on the list is still tried', async () => {
-  const { driver, calls } = fakeMeeting(() => [me(true), person('Kemal Example'), { ...person('Kemal Example'), userId: 'Kemal Example#2' }, person('Pat Placeholder')])
+test('two DIFFERENT names that both fit one staff name are skipped, not guessed; the next name on the list is still tried', async () => {
+  const { driver, calls } = fakeMeeting(() => [me(true), person('Kemal E'), person('Kemal E.'), person('Pat Placeholder')])
   const out = await runHandover(driver, opts, clock())
   assert.equal(out.ok, true)
   assert.deepEqual(calls.makeHost, ['Pat Placeholder#1'])
+})
+
+test('one person on two devices (two rows with the same exact name) is one person: the first row is made host', async () => {
+  const { driver, calls } = fakeMeeting(() => [me(true), person('Kemal Example'), { ...person('Kemal Example'), userId: 'Kemal Example#2' }, person('Pat Placeholder')])
+  const out = await runHandover(driver, opts, clock())
+  assert.equal(out.ok, true)
+  assert.deepEqual(calls.makeHost, ['Kemal Example#1'])
 })
 
 test('nobody on the list arrives: nothing is done and the bot does not leave', async () => {

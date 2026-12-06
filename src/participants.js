@@ -136,8 +136,9 @@ function entryOf(nameOrEntry, aliases) {
   return { name: nameOrEntry, aliases: aliases || [] }
 }
 
-// Returns { match, kind } when exactly one person fits at the best tier, { match: null, ambiguous: [...] }
-// when several do at that same tier (we then do NOTHING rather than guess), and { match: null, ambiguous: [] }
+// Returns { match, kind } when exactly one person fits at the best tier, { match, kind, duplicateRows } when several
+// rows at that tier are the same display name (one person on two devices: the first row by id), { match: null, ambiguous: [...] }
+// when several different names fit at that same tier (we then do NOTHING rather than guess), and { match: null, ambiguous: [] }
 // when nobody fits. Never picks the bot itself.
 //
 // Tiers, for a multi-word staff name: exact, then a full-name phrase inside the display name
@@ -160,7 +161,22 @@ function findNewHost(people, { name, aliases } = {}, { excludeUserId } = {}) {
   // For a one-word search, flatten to the lowest rank so exact "Jordan" does not beat "Jordan Example".
   const top = singleWord ? scored : scored.filter((x) => x.rank === best)
   if (top.length === 1) return { match: top[0].p, ambiguous: [], kind: top[0].kind }
+  // One person on two devices shows up as two rows with the SAME display name. When every row that fits at the best tier carries exactly the
+  // same display name (same letters and digits after trimming, lower-casing and collapsing spaces; punctuation still counts, so "Jordan B" and
+  // "Jordan B." are different), it is treated as one person and the first row (lowest id) is used. Rows with different names that both fit stay
+  // ambiguous (never guessed). Not used for a one-word hand-typed name: the bare-first-name rule is unchanged and still refuses.
+  if (!singleWord && sameExactName(top.map((x) => x.p))) {
+    const first = top.slice().sort((a, b) => String(a.p.userId).localeCompare(String(b.p.userId), 'en', { numeric: true }))[0]
+    return { match: first.p, ambiguous: [], kind: first.kind, duplicateRows: top.length }
+  }
   return { match: null, ambiguous: top.map((x) => x.p), kind: null }
+}
+
+// True when there are at least two rows and every row has exactly the same display name (see findNewHost). Never true for an empty name.
+function sameExactName(rows) {
+  const key = (p) => String(p.userName ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
+  const first = key(rows[0])
+  return rows.length >= 2 && first.length > 0 && rows.every((p) => key(p) === first)
 }
 
 // An initial-form match must not be given to the earlier staff name when a later staff
@@ -271,4 +287,4 @@ function hostTransferred({ people, targetUserId }) {
   return !!(target && target.isHost === true)
 }
 
-module.exports = { norm, tokens, matchOne, matchKind, findNewHost, hasStaffCollision, pickFromPanel, admissibleStaff, describeAdmission, toStaffEntries, hostTransferred, KIND_RANK }
+module.exports = { sameExactName, norm, tokens, matchOne, matchKind, findNewHost, hasStaffCollision, pickFromPanel, admissibleStaff, describeAdmission, toStaffEntries, hostTransferred, KIND_RANK }

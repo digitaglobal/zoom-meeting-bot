@@ -110,8 +110,7 @@ that first name, and a one-word alias or nickname is ignored. The minimum is **f
 only *starts* with that letter does not count either: "Avery Smith" and "Dana Green" do not match Avery Stone and Dana Gray, and
 neither does "Dana G. Lopez" (a middle initial). **Any other word before or after the name means somebody else**: "Dr Avery Stone", "Avery Stone Johnson" and "Avery Stone - Ops" do not match, and a candidate called "Maria Lopez Garcia" is not the staff member "Maria Lopez" (a note in brackets is fine; a middle name left out is too: "Mary Smith" fits Mary Ann Smith). A display name longer than 200 characters never matches. A Slack member whose name is a single word is left off the list. **A better fit
 beats a weaker one**: the real "Avery Stone" (also as "Avery Stone (iPhone)") always beats a guest who joined as "Avery S", so the
-real person is never pushed aside. If **two people fit equally well** (two guests who both joined as "Avery S", or one person joined
-twice from two devices), the bot does nothing and waits rather than guess. For the same reason "Jordan B." is refused when two
+real person is never pushed aside. If **two different display names fit equally well** (two guests who both joined as "Avery S", or "Avery Stone (iPhone)" beside "Avery Stone (Mac)"), the bot does nothing and waits rather than guess. **One person on two devices is the exception:** two rows with exactly the same display name (capital letters and extra spaces ignored; punctuation still counts, so "Avery S" and "Avery S." are different) are one person, and the first row is made host. A one-word name, and a bare first name, are still refused even when that row is repeated. For the same reason "Jordan B." is refused when two
 staff names (Jordan Banks and Jordan Bishop) both fit it, with the Slack list on or off.
 
 ### Letting in all staff (`ADMIT_ALL_STAFF`, off by default)
@@ -283,8 +282,7 @@ differs, `src/browserDriver.js` is the one file to adjust. The hand-over rules a
   and types the host's name *first* can be admitted and made host if the real person is not there yet, and a lookalike
   who is already inside is chosen even if the real person is still in the waiting room. The worst case is host of that
   one meeting; it cannot reach the Zoom account's settings, stored recordings or other meetings. Use the **full display
-  name** in `NEW_HOST_NAME` and ask the host to join with that name. If the real person and a lookalike fit equally well, or
-  the same person is in twice (a second device), the bot does nothing and waits. Every name added to
+  name** in `NEW_HOST_NAME` and ask the host to join with that name. If the real person and a lookalike have different display names that fit equally well, the bot does nothing and waits. Two rows with exactly the same display name are treated as one person (the first row is made host): a guest who types that exact full name while the real host is also in the room is no longer held back. Every name added to
   `BACKUP_HOST_NAMES` is one more name a guest could type, and a guest who truly has that name (a common one such as
   "Alex Smith") would be made host if they join first, so list only people who are really meant to run the meeting.
   **With the Slack list on, every active member is such a name, in two forms** (the full name, and first name plus last initial
@@ -305,7 +303,7 @@ differs, `src/browserDriver.js` is the one file to adjust. The hand-over rules a
   it did not see.
 - **Heads-up about a stuck run:** GitHub runs one hand-over at a time (the Zoom account can only host one meeting at once).
   While a run is stuck waiting, later interviews are **not** started, and nobody is told until the stuck run fails, up to
-  70 minutes later. It gets stuck when the host never joins, joins from two devices, or a lookalike is in the meeting.
+  70 minutes later. It gets stuck when the host never joins, or a lookalike with a different display name is in the meeting. Two devices that show the exact same display name are treated as one person and no longer stall the hand-over.
   Watch the first few interviews. Worth adding later: an alert (for example a Slack message) when a run has waited 15 minutes.
 - **Nothing sensitive can leak from a public repository:**
   - the workflow is started only by the schedule or a manual click, never by a pull request, so nobody else's code
